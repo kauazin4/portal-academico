@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meu Portal Acadêmico Pessoal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .dark .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .loader {
+            border-top-color: #3b82f6;
+            animation: spinner 0.6s linear infinite;
+        }
+        @keyframes spinner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 min-h-screen flex flex-col overflow-x-hidden">
+
+    <div id="global-loader" class="fixed inset-0 z-50 bg-slate-900 flex flex-col items-center justify-center text-white transition-opacity duration-300">
+        <div class="loader ease-linear rounded-full border-4 border-t-4 border-slate-700 h-12 w-12 mb-3"></div>
+        <p class="text-sm text-slate-400">Carregando portal pessoal seguro...</p>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <div id="global-modal" class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm hidden flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md rounded-2xl shadow-2xl p-6 text-slate-800 dark:text-white fade-in relative">
+            <button onclick="App.closeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+
+    <div id="auth-container" class="flex-1 flex items-center justify-center p-4 bg-gradient-to-tr from-slate-900 via-indigo-950 to-slate-900 hidden">
+        
+        <div id="view-login" class="glass-panel w-full max-w-md rounded-2xl shadow-2xl p-8 text-slate-800 dark:text-white fade-in">
+            <div class="text-center mb-8">
+                <div class="inline-flex p-3 bg-blue-600 text-white rounded-2xl shadow-lg mb-3">
+                    <i data-lucide="graduation-cap" class="w-8 h-8"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight">Meu Portal Escolar</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Acesse sua conta pessoal autônoma</p>
+            </div>
+
+            <form id="form-login" onsubmit="App.handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-1">Matrícula</label>
+                    <input type="text" id="login-matricula" required class="w-full px-4 py-2 bg-white/50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-1">Senha</label>
+                    <div class="relative">
+                        <input type="password" id="login-senha" required class="w-full pl-4 pr-10 py-2 bg-white/50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+                        <button type="button" onclick="App.togglePasswordVisibility('login-senha', this)" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400"><i data-lucide="eye" class="w-5 h-5"></i></button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="login-lembrar" class="rounded border-slate-300 text-blue-600 bg-white/50">
+                        <span>Lembrar neste dispositivo</span>
+                    </label>
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl transition shadow-md">Entrar no Portal</button>
+            </form>
+            <div class="mt-6 pt-6 border-t border-slate-200 dark:border-slate-700 text-center text-sm">
+                <span class="text-slate-500 dark:text-slate-400">Primeiro acesso?</span>
+                <button onclick="App.switchAuthView('cadastro')" class="text-blue-600 dark:text-blue-400 font-semibold ml-1 hover:underline">Registrar Conta</button>
+            </div>
+        </div>
+
+        <div id="view-cadastro" class="glass-panel w-full max-w-xl rounded-2xl shadow-2xl p-6 text-slate-800 dark:text-white fade-in hidden">
+            <div class="text-center mb-6">
+                <h1 class="text-2xl font-bold tracking-tight">Criar Conta Estudantil</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Configure suas credenciais para inicializar o sistema zerado</p>
+            </div>
+
+            <form id="form-cadastro" onsubmit="App.handleCadastro(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Nome Completo</label>
+                        <input type="text" id="cad-nome" required class="w-full px-4 py-2 bg-white/50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-xl outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Matrícula (ID de Login)</label>
+                        <input type="text" id="cad-matricula" required class="w-full px-4 py-2 bg-white/50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-xl outline-none" placeholder="Ex: 202601">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">E-mail</label>
+                        <input type="email" id="cad-email" required class="w-full px-4 py-2 bg-white/50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-xl outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Telefone</label>
+                        <input type="tel" id="cad-telefone" required class="w-full px-4 py-2 bg-white/50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-xl outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Série</label>
+                        <input type="text" id="cad-serie" required class="w-full px-4 py-2 bg-white/50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-xl outline-none" placeholder="Ex: 3º Ano EM">
+                    </div>
+                    <div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Turma</label>
+                                <input type="text" id="cad-turma" required class="w-full px-4 py-2 bg-white/50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-xl outline-none" placeholder="A">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-1">Turno</label>
+                                <input type="text" id="cad-turno" required class="w-full px-4 py-2 bg-white/50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-xl outline-none" placeholder="Manhã">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Senha de Acesso</label>
+                        <input type="password" id="cad-senha" required class="w-full px-4 py-2 bg-white/50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-xl outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Confirme a Senha</label>
+                        <input type="password" id="cad-senha-confirma" required class="w-full px-4 py-2 bg-white/50 dark:bg-slate-800/50 border border-slate-300 dark:border-slate-700 rounded-xl outline-none">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl shadow-md transition">Finalizar e Inicializar Sistema</button>
+            </form>
+            <div class="mt-4 pt-4 border-t border-slate-200 dark:border-slate-700 text-center text-sm">
+                <span class="text-slate-500 dark:text-slate-400">Já possui conta?</span>
+                <button onclick="App.switchAuthView('login')" class="text-blue-600 dark:text-blue-400 font-semibold ml-1 hover:underline">Fazer Login</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-app" class="flex-1 flex hidden relative">
+        
+        <aside id="sidebar" class="glass-panel fixed lg:sticky top-0 left-0 bottom-0 z-40 w-64 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 flex flex-col border-r shadow-xl">
+            <div class="p-5 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-blue-600 text-white rounded-xl"><i data-lucide="graduation-cap" class="w-5 h-5"></i></div>
+                    <div>
+                        <h2 class="font-bold text-sm tracking-tight text-blue-600 dark:text-blue-400">ACADÊMICO</h2>
+                        <span class="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Painel Autônomo</span>
+                    </div>
+                </div>
+                <button lg:hidden onclick="App.toggleSidebar()" class="lg:hidden p-1 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <nav id="sidebar-menu" class="flex-1 p-4 space-y-1 overflow-y-auto no-scrollbar text-sm font-medium">
+                </nav>
+
+            <div class="p-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/30 flex items-center gap-3">
+                <img id="sb-user-avatar" src="" alt="Avatar" class="w-9 h-9 rounded-xl object-cover bg-slate-200">
+                <div class="flex-1 min-w-0">
+                    <p id="sb-user-name" class="text-xs font-semibold truncate"></p>
+                    <p id="sb-user-mat" class="text-[10px] text-slate-400 font-mono truncate"></p>
+                </div>
+                <button onclick="App.logout()" class="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg" title="Sair">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col min-w-0 min-h-screen">
+            <header class="glass-panel sticky top-0 z-30 px-6 py-4 flex items-center justify-between border-b shadow-sm">
+                <div class="flex items-center gap-4 flex-1">
+                    <button onclick="App.toggleSidebar()" class="lg:hidden p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl"><i data-lucide="menu" class="w-5 h-5"></i></button>
+                    <div class="relative w-full max-w-md hidden sm:block">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><i data-lucide="search" class="w-4 h-4"></i></span>
+                        <input type="text" oninput="App.globalSearch(this.value)" placeholder="Filtro global rápido de dados..." class="w-full pl-9 pr-4 py-1.5 text-xs bg-slate-100 dark:bg-slate-800 rounded-xl outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-blue-500 transition">
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="text-right hidden md:block">
+                        <p id="top-date" class="text-[11px] font-medium text-slate-400"></p>
+                        <p id="top-clock" class="text-xs font-bold font-mono text-blue-600 dark:text-blue-400"></p>
+                    </div>
+                    <button onclick="App.toggleTheme()" class="p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl">
+                        <i data-lucide="sun" class="w-5 h-5 dark:hidden"></i>
+                        <i data-lucide="moon" class="w-5 h-5 hidden dark:block"></i>
+                    </button>
+                </div>
+            </header>
+
+            <div id="viewport-container" class="flex-1 p-4 sm:p-6 overflow-y-auto max-w-7xl w-full mx-auto"></div>
+        </main>
+    </div>
+
+    <script>
+        // Estrutura Base 100% limpa e vazia (Zerada de Fábrica) para seu uso pessoal
+        const ESTRUTURA_ZREADA_DATA = {
+            disciplinas: [],
+            horarios: { "Segunda": [], "Terça": [], "Quarta": [], "Quinta": [], "Sexta": [] },
+            atividades: [],
+            materiais: [],
+            avisos: [],
+            calendario: [],
+            mensagens: [],
+            conquistas: [
+                { id: 1, titulo: "Presença Perfeita", desc: "Mantenha a frequência acima de 95%.", icone: "award", obtida: false },
+                { id: 2, titulo: "Excelência Pessoal", desc: "Consiga média geral maior ou igual a 9.0.", icone: "zap", obtida: false }
+            ],
+            preferencias: { tema: "light", notificacoes: true, idioma: "pt-br" }
+        };
+
+        const ApiService = {
+            async getUsuarios() {
+                const data = localStorage.getItem('portal_pessoal_db');
+                return data ? JSON.parse(data) : [];
+            },
+            async salvarUsuario(user) {
+                const users = await this.getUsuarios();
+                users.push(user);
+                localStorage.setItem('portal_pessoal_db', JSON.stringify(users));
+                return { success: true };
+            },
+            async atualizarUsuario(matricula, novosDados) {
+                const users = await this.getUsuarios();
+                const idx = users.findIndex(u => u.matricula === matricula);
+                if (idx !== -1) {
+                    users[idx] = novosDados;
+                    localStorage.setItem('portal_pessoal_db', JSON.stringify(users));
+                    return { success: true };
+                }
+                return { success: false };
+            }
+        };
+
+        const App = {
+            currentSession: null,
+            currentMenu: 'dashboard',
+            charts: {},
+            menuItems: [
+                { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+                { id: 'notas', label: 'Notas e Matérias', icon: 'file-text' },
+                { id: 'horario', label: 'Horários da Semana', icon: 'calendar-days' },
+                { id: 'atividades', label: 'Minhas Atividades', icon: 'check-circle' },
+                { id: 'boletim', label: 'Gerar Boletim', icon: 'clipboard-list' },
+                { id: 'perfil', label: 'Meu Perfil', icon: 'user' }
+            ],
+
+            async init() {
+                this.startClock();
+                const logado = localStorage.getItem('portal_pessoal_session_mat');
+                if (logado) {
+                    const users = await ApiService.getUsuarios();
+                    const u = users.find(x => x.matricula === logado);
+                    if (u) {
+                        this.currentSession = u;
+                        this.applyTheme(u.academicData.preferencias.tema);
+                        this.showMainApp();
+                        document.getElementById('global-loader').classList.add('opacity-0', 'pointer-events-none');
+                        return;
+                    }
+                }
+                this.showAuthContainer();
+                document.getElementById('global-loader').classList.add('opacity-0', 'pointer-events-none');
+            },
+
+            showAuthContainer() {
+                document.getElementById('main-app').classList.add('hidden');
+                document.getElementById('auth-container').classList.remove('hidden');
+                this.switchAuthView('login');
+            },
+
+            showMainApp() {
+                document.getElementById('auth-container').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                this.renderSidebarMenu();
+                this.updateSidebarUserCard();
+                this.navigateTo(this.currentMenu);
+            },
+
+            switchAuthView(v) {
+                if(v === 'login') {
+                    document.getElementById('view-cadastro').classList.add('hidden');
+                    document.getElementById('view-login').classList.remove('hidden');
+                } else {
+                    document.getElementById('view-login').classList.add('hidden');
+                    document.getElementById('view-cadastro').classList.remove('hidden');
+                }
+                lucide.createIcons();
+            },
+
+            togglePasswordVisibility(id, btn) {
+                const input = document.getElementById(id);
+                input.type = input.type === 'password' ? 'text' : 'password';
+            },
+
+            showToast(msg, type = 'success') {
+                const container = document.getElementById('toast-container');
+                const t = document.createElement('div');
+                t.className = `glass-panel px-4 py-2.5 rounded-xl shadow-lg border-l-4 text-xs font-semibold flex items-center gap-2 pointer-events-auto transition duration-300 ${type==='success'?'border-emerald-500':'border-rose-500'}`;
+                t.innerText = msg;
+                container.appendChild(t);
+                setTimeout(() => t.remove(), 3000);
+            },
+
+            startClock() {
+                setInterval(() => {
+                    const d = new Date();
+                    document.getElementById('top-date').innerText = d.toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
+                    document.getElementById('top-clock').innerText = d.toLocaleTimeString('pt-BR');
+                }, 1000);
+            },
+
+            toggleTheme() {
+                const isDark = document.documentElement.classList.toggle('dark');
+                if(this.currentSession) {
+                    this.currentSession.academicData.preferencias.tema = isDark ? 'dark' : 'light';
+                    ApiService.atualizarUsuario(this.currentSession.matricula, this.currentSession);
+                }
+            },
+
+            applyTheme(t) {
+                if(t === 'dark') document.documentElement.classList.add('dark');
+                else document.documentElement.classList.remove('dark');
+            },
+
+            toggleSidebar() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); },
+            closeModal() { document.getElementById('global-modal').classList.add('hidden'); },
+            openModal(html) {
+                document.getElementById('modal-content').innerHTML = html;
+                document.getElementById('global-modal').classList.remove('hidden');
+                lucide.createIcons();
+            },
+
+            async handleLogin(e) {
+                e.preventDefault();
+                const mat = document.getElementById('login-matricula').value.trim();
+                const pass = document.getElementById('login-senha').value;
+                const users = await ApiService.getUsuarios();
+                const u = users.find(x => x.matricula === mat && x.senha === pass);
+
+                if (u) {
+                    this.currentSession = u;
+                    if(document.getElementById('login-lembrar').checked) {
+                        localStorage.setItem('portal_pessoal_session_mat', mat);
+                    }
+                    this.applyTheme(u.academicData.preferencias.tema);
+                    this.showToast("Autenticado com sucesso!");
+                    this.showMainApp();
+                } else {
+                    this.showToast("Credenciais incorretas.", "error");
+                }
+            },
+
+            async handleCadastro(e) {
+                e.preventDefault();
+                const mat = document.getElementById('cad-matricula').value.trim();
+                const senha = document.getElementById('cad-senha').value;
+                if(senha !== document.getElementById('cad-senha-confirma').value) {
+                    this.showToast("Senhas divergentes.", "error");
+                    return;
+                }
+                const users = await ApiService.getUsuarios();
+                if(users.some(x => x.matricula === mat)) {
+                    this.showToast("ID/Matrícula já existente.", "error");
+                    return;
+                }
+
+                const novo = {
+                    nome: document.getElementById('cad-nome').value.trim(),
+                    matricula: mat,
+                    email: document.getElementById('cad-email').value.trim(),
+                    telefone: document.getElementById('cad-telefone').value.trim(),
+                    serie: document.getElementById('cad-serie').value.trim(),
+                    turma: document.getElementById('cad-turma').value.trim().toUpperCase(),
+                    turno: document.getElementById('cad-turno').value.trim(),
+                    foto: `https://api.dicebear.com/7.x/initials/svg?seed=${mat}`,
+                    senha: senha,
+                    academicData: JSON.parse(JSON.stringify(ESTRUTURA_ZREADA_DATA))
+                };
+
+                await ApiService.salvarUsuario(novo);
+                this.showToast("Conta criada! Realize seu login.");
+                this.switchAuthView('login');
+            },
+
+            logout() {
+                localStorage.removeItem('portal_pessoal_session_mat');
+                this.currentSession = null;
+                this.showAuthContainer();
+            },
+
+            updateSidebarUserCard() {
+                document.getElementById('sb-user-avatar').src = this.currentSession.foto;
+                document.getElementById('sb-user-name').innerText = this.currentSession.nome;
+                document.getElementById('sb-user-mat').innerText = `Mat: ${this.currentSession.matricula}`;
+            },
+
+            renderSidebarMenu() {
+                const nav = document.getElementById('sidebar-menu');
+                nav.innerHTML = '';
+                this.menuItems.forEach(item => {
+                    const btn = document.createElement('button');
+                    btn.className = `w-full flex items-center gap-3 px-3.5 py-2 rounded-xl transition text-left text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 ${this.currentMenu===item.id?'bg-blue-600 !text-white font-semibold shadow-sm':''}`;
+                    btn.innerHTML = `<i data-lucide="${item.icon}" class="w-4 h-4"></i><span class="truncate">${item.label}</span>`;
+                    btn.onclick = () => { this.currentMenu = item.id; this.showMainApp(); };
+                    nav.appendChild(btn);
+                });
+                lucide.createIcons();
+            },
+
+            navigateTo(viewId) {
+                this.renderView(viewId);
+            },
+
+            /** RENDER CORE DA SPA (TOTALMENTE INTERATIVO E GERENCIÁVEL PELO USUÁRIO) **/
+            renderView(menuId) {
+                const container = document.getElementById('viewport-container');
+                const data = this.currentSession.academicData;
+                let html = '';
+
+                switch(menuId) {
+                    case 'dashboard':
+                        const totalD = data.disciplinas.length;
+                        let somaMedias = 0;
+                        let faltasT = 0;
+                        data.disciplinas.forEach(d => {
+                            somaMedias += (d.n1 + d.n2 + d.n3 + d.n4) / 4;
+                            faltasT += d.faltas;
+                        });
+                        const mGeral = totalD > 0 ? (somaMedias / totalD).toFixed(1) : "0.0";
+                        const tPendentes = data.atividades.filter(a => !a.concluida).length;
+
+                        html = `
+                            <div class="fade-in space-y-6">
+                                <div class="glass-panel p-5 rounded-2xl flex flex-col sm:flex-row items-center gap-4">
+                                    <img src="${this.currentSession.foto}" class="w-16 h-16 rounded-xl object-cover border-2 border-blue-500">
+                                    <div class="text-center sm:text-left">
+                                        <h1 class="text-xl font-bold">${this.currentSession.nome}</h1>
+                                        <p class="text-xs text-slate-400">${this.currentSession.serie} • Turma ${this.currentSession.turma} (${this.currentSession.turno})</p>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                    <div class="glass-panel p-4 rounded-xl border-b-2 border-blue-500">
+                                        <p class="text-2xl font-bold">${totalD}</p>
+                                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Matérias Cadastradas</p>
+                                    </div>
+                                    <div class="glass-panel p-4 rounded-xl border-b-2 border-emerald-500">
+                                        <p class="text-2xl font-bold">${mGeral}</p>
+                                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Minha Média Geral</p>
+                                    </div>
+                                    <div class="glass-panel p-4 rounded-xl border-b-2 border-rose-500">
+                                        <p class="text-2xl font-bold">${faltasT}</p>
+                                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Total de Faltas</p>
+                                    </div>
+                                    <div class="glass-panel p-4 rounded-xl border-b-2 border-amber-500">
+                                        <p class="text-2xl font-bold">${tPendentes}</p>
+                                        <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Tarefas Pendentes</p>
+                                    </div>
+                                </div>
+
+                                <div class="glass-panel p-5 rounded-2xl">
+                                    <h3 class="font-bold text-xs uppercase text-slate-400 mb-3">Visão Geral de Desempenho</h3>
+                                    ${totalD === 0 ? `<p class="text-xs text-slate-400 py-4 text-center">Nenhuma disciplina cadastrada para gerar gráficos. Vá em "Notas e Matérias" para adicionar.</p>` : `
+                                        <div class="w-full max-h-56"><canvas id="canvas-dash-chart"></canvas></div>
+                                    `}
+                                </div>
+                            </div>
+                        `;
+                        container.innerHTML = html;
+                        if(totalD > 0) this.renderChart(data.disciplinas);
+                        break;
+
+                    case 'notas':
+                        html = `
+                            <div class="fade-in space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <h2 class="text-base font-bold">Minhas Matérias e Notas</h2>
+                                    <button onclick="App.modalNovaMateria()" class="px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-semibold flex items-center gap-1 shadow-sm"><i data-lucide="plus" class="w-4 h-4"></i> Nova Matéria</button>
+                                </div>
+
+                                ${data.disciplinas.length === 0 ? `
+                                    <div class="glass-panel p-8 text-center rounded-2xl">
+                                        <p class="text-sm text-slate-400">Você não possui nenhuma matéria registrada neste portal pessoal.</p>
+                                        <button onclick="App.modalNovaMateria()" class="mt-3 px-4 py-2 bg-slate-200 dark:bg-slate-800 rounded-xl text-xs font-semibold">Adicionar Minha Primeira Matéria</button>
+                                    </div>
+                                ` : `
+                                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                        ${data.disciplinas.map(d => {
+                                            const m = (d.n1 + d.n2 + d.n3 + d.n4) / 4;
+                                            return `
+                                                <div class="glass-panel p-4 rounded-xl flex flex-col justify-between shadow-sm">
+                                                    <div>
+                                                        <div class="flex items-center justify-between border-b pb-2 mb-2">
+                                                            <div>
+                                                                <h4 class="font-bold text-sm">${d.nome}</h4>
+                                                                <span class="text-[10px] text-slate-400">${d.professor || 'Sem Prof.'}</span>
+                                                            </div>
+                                                            <button onclick="App.deletarMateria(${d.id})" class="text-slate-400 hover:text-rose-500" title="Remover"><i data-lucide="trash" class="w-4 h-4"></i></button>
+                                                        </div>
+                                                        <div class="grid grid-cols-4 gap-1 text-center font-mono text-xs border-b pb-2 mb-2">
+                                                            <div><span class="block text-[9px] text-slate-400">N1</span>${d.n1.toFixed(1)}</div>
+                                                            <div><span class="block text-[9px] text-slate-400">N2</span>${d.n2.toFixed(1)}</div>
+                                                            <div><span class="block text-[9px] text-slate-400">N3</span>${d.n3.toFixed(1)}</div>
+                                                            <div><span class="block text-[9px] text-slate-400">N4</span>${d.n4.toFixed(1)}</div>
+                                                        </div>
+                                                        <div class="flex justify-between items-center text-xs">
+                                                            <span class="text-slate-400">Faltas Computadas: <b>${d.faltas}</b></span>
+                                                            <button onclick="App.modalEditarMetricas(${d.id})" class="text-blue-500 font-medium hover:underline text-[11px]">Lançar Notas / Faltas</button>
+                                                        </div>
+                                                    </div>
+                                                    <div class="mt-3 pt-2 border-t flex items-center justify-between text-xs">
+                                                        <span class="font-medium text-slate-400">Média:</span>
+                                                        <span class="font-bold text-sm ${m>=7?'text-emerald-500':'text-rose-500'}">${m.toFixed(1)}</span>
+                                                    </div>
+                                                </div>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                `}
+                            </div>
+                        `;
+                        container.innerHTML = html;
+                        break;
+
+                    case 'horario':
+                        html = `
+                            <div class="fade-in space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <h2 class="text-base font-bold">Quadro Semanal de Aulas</h2>
+                                    <button onclick="App.modalNovoHorario()" class="px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i> Adicionar Horário</button>
+                                </div>
+                                <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+                                    ${Object.keys(data.horarios).map(dia => `
+                                        <div class="glass-panel p-3 rounded-xl space-y-2">
+                                            <h3 class="font-bold text-center text-xs text-blue-500 uppercase tracking-wider border-b pb-1.5">${dia}</h3>
+                                            ${data.horarios[dia].length === 0 ? `<p class="text-[10px] text-slate-400 text-center py-2">Sem registros</p>` : data.horarios[dia].map((h, index) => `
+                                                <div class="p-2 bg-slate-100/50 dark:bg-slate-800/40 rounded-lg text-xs relative group">
+                                                    <button onclick="App.deletarHorario('${dia}', ${index})" class="absolute top-1 right-1 opacity-0 group-hover:opacity-100 text-rose-500 transition"><i data-lucide="x" class="w-3 h-3"></i></button>
+                                                    <span class="block text-[9px] font-mono text-slate-400">${h.hora}</span>
+                                                    <p class="font-bold">${h.disc}</p>
+                                                    <p class="text-[9px] text-slate-400">Sala: ${h.sala}</p>
+                                                </div>
+                                            `).join('')}
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `;
+                        container.innerHTML = html;
+                        break;
+
+                    case 'atividades':
+                        html = `
+                            <div class="fade-in space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <h2 class="text-base font-bold">Minhas Atividades e Prazos</h2>
+                                    <button onclick="App.modalNovaAtividade()" class="px-3 py-1.5 bg-blue-600 text-white rounded-xl text-xs font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-4 h-4"></i> Criar Tarefa</button>
+                                </div>
+                                <div class="space-y-2">
+                                    ${data.atividades.length === 0 ? `<p class="text-xs text-slate-400 py-6 text-center">Nenhuma tarefa listada.</p>` : data.atividades.map(a => `
+                                        <div class="glass-panel p-4 rounded-xl flex items-center justify-between gap-4">
+                                            <div class="min-w-0 flex-1">
+                                                <div class="flex items-center gap-2 flex-wrap">
+                                                    <h3 class="font-bold text-xs ${a.concluida?'line-through text-slate-400':''}">${a.titulo}</h3>
+                                                    <span class="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded ${a.concluida?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'}">${a.concluida?'Concluído':'Pendente'}</span>
+                                                </div>
+                                                <p class="text-[11px] text-slate-400 truncate mt-0.5">${a.desc || 'Sem descrição'}</p>
+                                                <p class="text-[9px] text-slate-400">Prazo final: <b class="text-rose-500">${a.prazo}</b></p>
+                                            </div>
+                                            <div class="flex items-center gap-2">
+                                                ${!a.concluida ? `<button onclick="App.marcarAtividadeConcluida(${a.id})" class="px-2.5 py-1 bg-slate-200 dark:bg-slate-800 rounded-lg text-[10px] font-semibold">Marcar Pronto</button>`:''}
+                                                <button onclick="App.deletarAtividade(${a.id})" class="text-slate-400 hover:text-rose-500 p-1"><i data-lucide="trash" class="w-4 h-4"></i></button>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `;
+                        container.innerHTML = html;
+                        break;
+
+                    case 'boletim':
+                        html = `
+                            <div class="fade-in max-w-3xl mx-auto space-y-4">
+                                <div class="flex justify-end"><button onclick="window.print()" class="px-3 py-1.5 bg-slate-800 text-white rounded-xl text-xs font-semibold flex items-center gap-1"><i data-lucide="printer" class="w-4 h-4"></i> Imprimir Boletim Pessoal</button></div>
+                                <div class="bg-white text-slate-900 p-6 rounded-2xl border shadow-sm">
+                                    <h2 class="text-center font-bold text-lg text-blue-800 border-b pb-4 mb-4">BOLETIM ACADÊMICO PESSOAL</h2>
+                                    <div class="grid grid-cols-2 text-xs mb-4 p-3 bg-slate-50 rounded-lg gap-2">
+                                        <div>Estudante: <b>${this.currentSession.nome}</b></div>
+                                        <div>Série/Turma: <b>${this.currentSession.serie} (${this.currentSession.turma})</b></div>
+                                    </div>
+                                    <table class="w-full text-left text-xs border-collapse">
+                                        <thead><tr class="bg-slate-100 border-b"><th class="p-2">Componente</th><th class="p-2 text-center">N1</th><th class="p-2 text-center">N2</th><th class="p-2 text-center">N3</th><th class="p-2 text-center">N4</th><th class="p-2 text-center">Média</th><th class="p-2 text-right">Faltas</th></tr></thead>
+                                        <tbody>
+                                            ${data.disciplinas.map(d => `
+                                                <tr class="border-b"><td class="p-2 font-medium">${d.nome}</td><td class="p-2 text-center">${d.n1.toFixed(1)}</td><td class="p-2 text-center">${d.n2.toFixed(1)}</td><td class="p-2 text-center">${d.n3.toFixed(1)}</td><td class="p-2 text-center">${d.n4.toFixed(1)}</td><td class="p-2 text-center font-bold text-blue-700">${((d.n1+d.n2+d.n3+d.n4)/4).toFixed(1)}</td><td class="p-2 text-right">${d.faltas}</td></tr>
+                                            `).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        `;
+                        container.innerHTML = html;
+                        break;
+
+                    case 'perfil':
+                        html = `
+                            <div class="fade-in max-w-xl mx-auto glass-panel p-5 rounded-2xl space-y-4">
+                                <h2 class="text-base font-bold border-b pb-2">Gerenciar Meu Perfil</h2>
+                                <form onsubmit="App.savePerfilEdits(event)" class="space-y-3 text-xs">
+                                    <div><label class="block mb-1 font-medium text-slate-400">Nome do Aluno</label><input type="text" id="edit-nome" value="${this.currentSession.nome}" class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none"></div>
+                                    <div><label class="block mb-1 font-medium text-slate-400">E-mail</label><input type="email" id="edit-email" value="${this.currentSession.email}" class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none"></div>
+                                    <div><label class="block mb-1 font-medium text-slate-400">Telefone</label><input type="text" id="edit-tel" value="${this.currentSession.telefone}" class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none"></div>
+                                    <div><label class="block mb-1 font-medium text-slate-400">Nova Senha</label><input type="password" id="edit-senha" placeholder="Preencha apenas para mudar" class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none"></div>
+                                    <button type="submit" class="w-full py-2 bg-blue-600 text-white font-bold rounded-lg mt-2">Atualizar Registro</button>
+                                </form>
+                            </div>
+                        `;
+                        container.innerHTML = html;
+                        break;
+                }
+
+                lucide.createIcons();
+            },
+
+            /** INTERAÇÃO VIA MODAIS: CRIAÇÃO E LANÇAMENTOS DE INFORMAÇÕES PESSOAIS **/
+            modalNovaMateria() {
+                this.openModal(`
+                    <h3 class="text-sm font-bold border-b pb-2 mb-4">Adicionar Nova Disciplina</h3>
+                    <form onsubmit="App.handleCriarMateria(event)" class="space-y-3 text-xs">
+                        <div><label class="block mb-1">Nome da Matéria *</label><input type="text" id="new-mat-nome" required class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none"></div>
+                        <div><label class="block mb-1">Nome do Professor</label><input type="text" id="new-mat-prof" class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none"></div>
+                        <button type="submit" class="w-full py-2 bg-blue-600 text-white font-bold rounded-lg mt-2">Salvar Matéria</button>
+                    </form>
+                `);
+            },
+
+            async handleCriarMateria(e) {
+                e.preventDefault();
+                const nome = document.getElementById('new-mat-nome').value.trim();
+                const prof = document.getElementById('new-mat-prof').value.trim();
+                
+                this.currentSession.academicData.disciplinas.push({
+                    id: Date.now(), nome: nome, professor: prof, n1: 0, n2: 0, n3: 0, n4: 0, faltas: 0
+                });
+                await ApiService.atualizarUsuario(this.currentSession.matricula, this.currentSession);
+                this.closeModal();
+                this.showToast("Matéria cadastrada com sucesso!");
+                this.renderView('notas');
+            },
+
+            modalEditarMetricas(id) {
+                const d = this.currentSession.academicData.disciplinas.find(x => x.id === id);
+                if(!d) return;
+
+                this.openModal(`
+                    <h3 class="text-sm font-bold border-b pb-2 mb-4">Lançar Notas/Faltas: ${d.nome}</h3>
+                    <form onsubmit="App.handleSalvarMetricas(event, ${id})" class="space-y-3 text-xs">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div><label class="block mb-1">Nota 1</label><input type="number" step="0.1" min="0" max="10" id="m-n1" value="${d.n1}" class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none font-mono"></div>
+                            <div><label class="block mb-1">Nota 2</label><input type="number" step="0.1" min="0" max="10" id="m-n2" value="${d.n2}" class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none font-mono"></div>
+                            <div><label class="block mb-1">Nota 3</label><input type="number" step="0.1" min="0" max="10" id="m-n3" value="${d.n3}" class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none font-mono"></div>
+                            <div><label class="block mb-1">Nota 4</label><input type="number" step="0.1" min="0" max="10" id="m-n4" value="${d.n4}" class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none font-mono"></div>
+                        </div>
+                        <div><label class="block mb-1">Quantidade de Faltas</label><input type="number" min="0" id="m-faltas" value="${d.faltas}" class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none font-mono"></div>
+                        <button type="submit" class="w-full py-2 bg-emerald-600 text-white font-bold rounded-lg mt-2">Atualizar Registro</button>
+                    </form>
+                `);
+            },
+
+            async handleSalvarMetricas(e, id) {
+                e.preventDefault();
+                const d = this.currentSession.academicData.disciplinas.find(x => x.id === id);
+                if(d) {
+                    d.n1 = parseFloat(document.getElementById('m-n1').value) || 0;
+                    d.n2 = parseFloat(document.getElementById('m-n2').value) || 0;
+                    d.n3 = parseFloat(document.getElementById('m-n3').value) || 0;
+                    d.n4 = parseFloat(document.getElementById('m-n4').value) || 0;
+                    d.faltas = parseInt(document.getElementById('m-faltas').value) || 0;
+
+                    await ApiService.atualizarUsuario(this.currentSession.matricula, this.currentSession);
+                    this.closeModal();
+                    this.showToast("Notas e faltas computadas!");
+                    this.renderView('notas');
+                }
+            },
+
+            async deletarMateria(id) {
+                if(confirm("Deseja mesmo remover esta disciplina e todas as suas notas associadas?")) {
+                    this.currentSession.academicData.disciplinas = this.currentSession.academicData.disciplinas.filter(x => x.id !== id);
+                    await ApiService.atualizarUsuario(this.currentSession.matricula, this.currentSession);
+                    this.showToast("Componente curricular excluído.");
+                    this.renderView('notas');
+                }
+            },
+
+            modalNovoHorario() {
+                this.openModal(`
+                    <h3 class="text-sm font-bold border-b pb-2 mb-4">Adicionar Aula à Grade</h3>
+                    <form onsubmit="App.handleCriarHorario(event)" class="space-y-3 text-xs">
+                        <div>
+                            <label class="block mb-1">Dia da Semana</label>
+                            <select id="h-dia" class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg outline-none"><option value="Segunda">Segunda</option><option value="Terça">Terça</option><option value="Quarta">Quarta</option><option value="Quinta">Quinta</option><option value="Sexta">Sexta</option></select>
+                        </div>
+                        <div><label class="block mb-1">Intervalo de Horário</label><input type="text" id="h-hora" placeholder="Ex: 07:30 - 08:20" required class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none"></div>
+                        <div><label class="block mb-1">Matéria/Disciplina</label><input type="text" id="h-disc" required class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none"></div>
+                        <div><label class="block mb-1">Sala/Laboratório</label><input type="text" id="h-sala" placeholder="Ex: 202" class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none"></div>
+                        <button type="submit" class="w-full py-2 bg-blue-600 text-white font-bold rounded-lg mt-2">Salvar na Grade</button>
+                    </form>
+                `);
+            },
+
+            async handleCriarHorario(e) {
+                e.preventDefault();
+                const dia = document.getElementById('h-dia').value;
+                this.currentSession.academicData.horarios[dia].push({
+                    hora: document.getElementById('h-hora').value.trim(),
+                    disc: document.getElementById('h-disc').value.trim(),
+                    sala: document.getElementById('h-sala').value.trim() || '-'
+                });
+                await ApiService.atualizarUsuario(this.currentSession.matricula, this.currentSession);
+                this.closeModal();
+                this.showToast("Horário anexado.");
+                this.renderView('horario');
+            },
+
+            async deletarHorario(dia, idx) {
+                this.currentSession.academicData.horarios[dia].splice(idx, 1);
+                await ApiService.atualizarUsuario(this.currentSession.matricula, this.currentSession);
+                this.renderView('horario');
+            },
+
+            modalNovaAtividade() {
+                this.openModal(`
+                    <h3 class="text-sm font-bold border-b pb-2 mb-4">Adicionar Nova Tarefa Escolar</h3>
+                    <form onsubmit="App.handleCriarAtividade(event)" class="space-y-3 text-xs">
+                        <div><label class="block mb-1">Título da Atividade *</label><input type="text" id="a-tit" required class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none"></div>
+                        <div><label class="block mb-1">Descrição Breve</label><input type="text" id="a-desc" class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none"></div>
+                        <div><label class="block mb-1">Data Limite de Entrega *</label><input type="date" id="a-prazo" required class="w-full px-3 py-2 bg-slate-100 dark:bg-slate-800 rounded-lg outline-none"></div>
+                        <button type="submit" class="w-full py-2 bg-blue-600 text-white font-bold rounded-lg mt-2">Adicionar Tarefa</button>
+                    </form>
+                `);
+            },
+
+            async handleCriarAtividade(e) {
+                e.preventDefault();
+                this.currentSession.academicData.atividades.push({
+                    id: Date.now(),
+                    titulo: document.getElementById('a-tit').value.trim(),
+                    desc: document.getElementById('a-desc').value.trim(),
+                    prazo: document.getElementById('a-prazo').value,
+                    concluida: false
+                });
+                await ApiService.atualizarUsuario(this.currentSession.matricula, this.currentSession);
+                this.closeModal();
+                this.showToast("Tarefa inserida no cronograma.");
+                this.renderView('atividades');
+            },
+
+            async marcarAtividadeConcluida(id) {
+                const task = this.currentSession.academicData.atividades.find(x => x.id === id);
+                if(task) {
+                    task.concluida = true;
+                    await ApiService.atualizarUsuario(this.currentSession.matricula, this.currentSession);
+                    this.showToast("Tarefa concluída!");
+                    this.renderView('atividades');
+                }
+            },
+
+            async deletarAtividade(id) {
+                this.currentSession.academicData.atividades = this.currentSession.academicData.atividades.filter(x => x.id !== id);
+                await ApiService.atualizarUsuario(this.currentSession.matricula, this.currentSession);
+                this.renderView('atividades');
+            },
+
+            async savePerfilEdits(e) {
+                e.preventDefault();
+                this.currentSession.nome = document.getElementById('edit-nome').value.trim();
+                this.currentSession.email = document.getElementById('edit-email').value.trim();
+                this.currentSession.telefone = document.getElementById('edit-tel').value.trim();
+                const nvPass = document.getElementById('edit-senha').value;
+                if(nvPass.length >= 6) this.currentSession.senha = nvPass;
+
+                await ApiService.atualizarUsuario(this.currentSession.matricula, this.currentSession);
+                this.showToast("Perfil atualizado!");
+                this.updateSidebarUserCard();
+                this.renderView('dashboard');
+            },
+
+            globalSearch(q) {
+                if(!q.trim()) { this.renderView(this.currentMenu); return; }
+                const list = this.currentSession.academicData.disciplinas.filter(x => x.nome.toLowerCase().includes(q.toLowerCase()));
+                const container = document.getElementById('viewport-container');
+                let h = `<div class="space-y-2"><h3 class="text-xs font-bold text-slate-400 uppercase">Resultado de busca em disciplinas</h3>`;
+                if(list.length===0) h+=`<p class="text-xs text-slate-400">Nada encontrado.</p>`;
+                else list.forEach(x => { h+= `<div class="glass-panel p-2 rounded-lg text-xs font-semibold">${x.nome} (Média: ${((x.n1+x.n2+x.n3+x.n4)/4).toFixed(1)})</div>`; });
+                container.innerHTML = h+'</div>';
+            },
+
+            renderChart(disciplinas) {
+                const ctx = document.getElementById('canvas-dash-chart');
+                if(!ctx) return;
+                this.charts['dash'] = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: disciplinas.map(x => x.nome),
+                        datasets: [{
+                            label: 'Minhas Médias',
+                            data: disciplinas.map(x => (x.n1+x.n2+x.n3+x.n4)/4),
+                            backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: { y: { beginAtZero: true, max: 10 } }
+                    }
+                });
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => App.init());
+    </script>
+</body>
+</html>
